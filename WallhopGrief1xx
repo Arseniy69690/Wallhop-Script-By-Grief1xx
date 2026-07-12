@@ -1,0 +1,278 @@
+
+local MAIN_COLOR = Color3.fromRGB(0, 162, 255)
+local BG_COLOR = Color3.fromRGB(20, 20, 25)
+local PANEL_COLOR = Color3.fromRGB(30, 30, 38)
+local TEXT_COLOR = Color3.fromRGB(240, 243, 246)
+local MUTED_TEXT = Color3.fromRGB(140, 148, 160)
+
+local MENU_TOGGLE_KEY = Enum.KeyCode.P             
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = workspace.CurrentCamera
+
+
+local targetAngle = 45 
+local activationKey = Enum.KeyCode.E 
+local isListeningForBind = false 
+local lastRotationTime = 0
+local originalCFrame = nil
+
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "WallhopRotationUI_V2"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 280, 0, 185) 
+mainFrame.Position = UDim2.new(0.5, -140, 0.5, -92)
+mainFrame.BackgroundColor3 = BG_COLOR
+mainFrame.Active = true 
+
+
+mainFrame.Draggable = true 
+
+mainFrame.Visible = true 
+mainFrame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 14)
+frameCorner.Parent = mainFrame
+
+
+local frameStroke = Instance.new("UIStroke")
+frameStroke.Thickness = 1.5
+frameStroke.Color = Color3.fromRGB(45, 45, 55)
+frameStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+frameStroke.Parent = mainFrame
+
+
+local logoLabel = Instance.new("TextLabel")
+logoLabel.Size = UDim2.new(1, -50, 0, 25)
+logoLabel.Position = UDim2.new(0, 15, 0, 12)
+logoLabel.BackgroundTransparency = 1
+logoLabel.TextColor3 = MAIN_COLOR -- Подсветили неоновым цветом
+logoLabel.TextSize = 15
+logoLabel.Font = Enum.Font.GothamBold
+logoLabel.TextXAlignment = Enum.TextXAlignment.Left
+logoLabel.Text = "GriefScr1pts"
+logoLabel.Parent = mainFrame
+
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -50, 0, 20)
+titleLabel.Position = UDim2.new(0, 15, 0, 36)
+titleLabel.BackgroundTransparency = 1
+titleLabel.TextColor3 = TEXT_COLOR
+titleLabel.TextSize = 12
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Text = "Угол поворота: 45°"
+titleLabel.Parent = mainFrame
+
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 24, 0, 24)
+closeButton.Position = UDim2.new(1, -34, 0, 15)
+closeButton.BackgroundColor3 = PANEL_COLOR
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 13
+closeButton.TextColor3 = MUTED_TEXT
+closeButton.Text = "×"
+closeButton.Parent = mainFrame
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = closeButton
+
+
+local sliderTrack = Instance.new("Frame")
+sliderTrack.Size = UDim2.new(1, -30, 0, 6)
+sliderTrack.Position = UDim2.new(0, 15, 0, 65)
+sliderTrack.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+sliderTrack.Parent = mainFrame
+
+local trackCorner = Instance.new("UICorner")
+trackCorner.CornerRadius = UDim.new(1, 0)
+trackCorner.Parent = sliderTrack
+
+
+local sliderFill = Instance.new("Frame")
+sliderFill.Size = UDim2.new(0.5, 0, 1, 0)
+sliderFill.BackgroundColor3 = MAIN_COLOR
+sliderFill.Parent = sliderTrack
+
+local fillCorner = Instance.new("UICorner")
+fillCorner.CornerRadius = UDim.new(1, 0)
+fillCorner.Parent = sliderFill
+
+
+local sliderButton = Instance.new("TextButton")
+sliderButton.Size = UDim2.new(0, 16, 0, 16)
+sliderButton.Position = UDim2.new(0.5, -8, 0.5, -8)
+sliderButton.BackgroundColor3 = TEXT_COLOR
+sliderButton.Text = ""
+sliderButton.Parent = sliderTrack
+
+local buttonUiCorner = Instance.new("UICorner")
+buttonUiCorner.CornerRadius = UDim.new(1, 0)
+buttonUiCorner.Parent = sliderButton
+
+local sliderStroke = Instance.new("UIStroke")
+sliderStroke.Thickness = 2
+sliderStroke.Color = MAIN_COLOR
+sliderStroke.Parent = sliderButton
+
+
+local bindButton = Instance.new("TextButton")
+bindButton.Size = UDim2.new(1, -30, 0, 38)
+bindButton.Position = UDim2.new(0, 15, 0, 93)
+bindButton.BackgroundColor3 = PANEL_COLOR
+bindButton.Font = Enum.Font.GothamBold
+bindButton.TextSize = 13
+bindButton.TextColor3 = TEXT_COLOR
+bindButton.Text = "Назначенная клавиша: " .. activationKey.Name
+bindButton.Parent = mainFrame
+
+local bindCorner = Instance.new("UICorner")
+bindCorner.CornerRadius = UDim.new(0, 8)
+bindCorner.Parent = bindButton
+
+local bindStroke = Instance.new("UIStroke")
+bindStroke.Thickness = 1
+bindStroke.Color = Color3.fromRGB(50, 50, 65)
+bindStroke.Parent = bindButton
+
+
+local hintLabel = Instance.new("TextLabel")
+hintLabel.Size = UDim2.new(1, -30, 0, 20)
+hintLabel.Position = UDim2.new(0, 15, 0, 147)
+hintLabel.BackgroundTransparency = 1
+hintLabel.TextColor3 = MUTED_TEXT
+hintLabel.TextSize = 11
+hintLabel.Font = Enum.Font.Gotham
+hintLabel.Text = "Нажми [" .. MENU_TOGGLE_KEY.Name .. "] чтобы скрыть/открыть меню"
+hintLabel.TextXAlignment = Enum.TextXAlignment.Center
+hintLabel.Parent = mainFrame
+
+
+
+local function createHoverEffect(button, normalBg, hoverBg, normalText, hoverText)
+	button.MouseEnter:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = hoverBg}):Play()
+		if hoverText then TweenService:Create(button, TweenInfo.new(0.2), {TextColor3 = hoverText}):Play() end
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = normalBg}):Play()
+		if normalText then TweenService:Create(button, TweenInfo.new(0.2), {TextColor3 = normalText}):Play() end
+	end)
+end
+
+createHoverEffect(closeButton, PANEL_COLOR, Color3.fromRGB(200, 50, 70), MUTED_TEXT, TEXT_COLOR)
+createHoverEffect(bindButton, PANEL_COLOR, Color3.fromRGB(40, 40, 52), nil, nil)
+
+
+
+closeButton.MouseButton1Click:Connect(function()
+	mainFrame.Visible = false
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+
+	if input.KeyCode == MENU_TOGGLE_KEY and not UserInputService:GetFocusedTextBox() then
+		mainFrame.Visible = not mainFrame.Visible
+		return
+	end
+
+
+	local isTargetInput = (input.KeyCode == activationKey) or (input.UserInputType == activationKey)
+	
+	if isTargetInput then
+	
+		if gameProcessed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then 
+			return 
+		end
+
+		local currentTime = os.clock()
+		if currentTime - lastRotationTime > 0.05 or not originalCFrame then
+			originalCFrame = camera.CFrame
+		end
+		
+		lastRotationTime = currentTime
+		camera.CFrame = originalCFrame * CFrame.Angles(0, math.rad(targetAngle), 0)
+		
+		task.spawn(function()
+			task.wait(0.015)
+			if os.clock() - lastRotationTime >= 0.015 and originalCFrame then
+				camera.CFrame = originalCFrame
+				originalCFrame = nil
+			end
+		end)
+		return
+	end
+
+
+	if gameProcessed and not isListeningForBind then return end
+	
+
+	if isListeningForBind then
+		local newKey = nil
+		if input.KeyCode ~= Enum.KeyCode.Unknown then
+			newKey = input.KeyCode
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or 
+			   input.UserInputType == Enum.UserInputType.MouseButton2 or 
+			   input.UserInputType == Enum.UserInputType.MouseButton3 then
+			newKey = input.UserInputType
+		end
+		
+		if newKey then
+			activationKey = newKey
+			isListeningForBind = false
+			bindButton.Text = "Назначенная клавиша: " .. activationKey.Name
+			bindButton.BackgroundColor3 = PANEL_COLOR
+			bindStroke.Color = Color3.fromRGB(50, 50, 65)
+		end
+	end
+end)
+
+bindButton.MouseButton1Click:Connect(function()
+	if not isListeningForBind then
+		isListeningForBind = true
+		bindButton.Text = "Ожидание клавиши..."
+		bindButton.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+		bindStroke.Color = MAIN_COLOR
+	end
+end)
+
+
+
+local isDraggingSlider = false
+
+local function updateSlider(input)
+	local mousePos = input.Position.X
+	local trackPos = sliderTrack.AbsolutePosition.X
+	local trackWidth = sliderTrack.AbsoluteSize.X
+	
+	local percentage = math.clamp((mousePos - trackPos) / trackWidth, 0, 1)
+	targetAngle = math.round(1 + (percentage * 89))
+	
+	sliderButton.Position = UDim2.new(percentage, -8, 0.5, -8)
+	sliderFill.Size = UDim2.new(percentage, 0, 1, 0)
+	titleLabel.Text = "Угол поворота: " .. targetAngle .. "°"
+end
+
+local function startDraggingSlider(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		isDraggingSlider = true
+		updateSlider(input)
+	end
+end
+
+sliderButton.InputBegan:Connect(startDraggingSlider)
+sliderTrack.InputBegan:Connect(startDraggingSlider)
+
